@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ school.name }} - 院校详情{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="/" class="back-link">← 返回首页</a>
+    <h1>{{ school.name }}</h1>
+    <p>📍 {{ school.province_name }} | 🏷️ {{ school.type }}</p>
+</div>
+
+<div class="action-bar">
+    {% if is_editable %}<a href="/school/{{ school.id }}/input" class="btn btn-primary">📝 录入招生计划</a>{% endif %}
+    <a href="/school/{{ school.id }}/compare" class="btn btn-success">📊 对比 2025 vs 2026</a>
+    {% if is_editable %}<button class="btn btn-danger" onclick="deleteSchool({{ school.id }}, '{{ school.name }}')">🗑 删除院校</button>{% endif %}
+</div>
+
+<!-- 已有招生计划 -->
+<div class="plans-section">
+    <h2>📋 已录入的招生计划</h2>
+
+    {% if plans %}
+    <div class="plan-year-groups">
+        {% set years = plans | map(attribute='year') | unique | list | sort(reverse=true) %}
+        {% for year in years %}
+        <div class="year-group">
+            <h3>{{ year }} 年</h3>
+            <div class="plan-cards">
+                {% for plan in plans if plan.year == year %}
+                <div class="plan-card card">
+                    <div class="plan-info">
+                        <span class="plan-province">📍 {{ plan.target_province_name }}</span>
+                        <span class="plan-id" style="color:#999;font-size:0.8rem;">计划ID: {{ plan.id }}</span>
+                    </div>
+                    <div class="plan-actions">
+                        <button class="btn btn-sm btn-outline" onclick="viewMajors({{ plan.id }})">查看专业</button>
+                        <a href="/school/{{ school.id }}/input?plan_id={{ plan.id }}" class="btn btn-sm btn-outline">编辑</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>📭 还没有录入任何招生计划</p>
+        <a href="/school/{{ school.id }}/input" class="btn btn-primary">立即录入</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 专业详情弹窗 -->
+<div id="majorModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal()">&times;</span>
+        <h3 id="modalTitle">招生专业</h3>
+        <div id="modalBody"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function viewMajors(planId) {
+    const resp = await fetch(`/api/plans-majors/${planId}`);
+    const majors = await resp.json();
+    document.getElementById('modalTitle').textContent = `招生专业 (共 ${majors.length} 个)`;
+    let html = '<table class="table"><thead><tr><th>专业名称</th><th>科类</th><th>批次</th><th>人数</th><th>备注</th></tr></thead><tbody>';
+    for (const m of majors) {
+        html += `<tr>
+            <td>${m.major_name}</td>
+            <td>${m.category || '-'}</td>
+            <td>${m.batch || '-'}</td>
+            <td>${m.count}</td>
+            <td>${m.notes || ''}</td>
+        </tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('majorModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('majorModal').style.display = 'none';
+}
+window.onclick = function(e) {
+    if (e.target.id === 'majorModal') closeModal();
+}
+</script>
+{% endblock %}

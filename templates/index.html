@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}首页 - 大学招生信息系统{% endblock %}
+
+{% block content %}
+<script>
+function saveAndSubmit() {
+    var p = document.getElementById('provinceSelect');
+    var t = document.getElementById('typeSelect');
+    if (p) localStorage.setItem('pref_province', p.value);
+    if (t) localStorage.setItem('pref_type', t.value);
+    document.getElementById('filterForm').submit();
+}
+</script>
+<div class="page-header">
+    <h1>📚 院校招生信息库</h1>
+    <p>按地区筛选院校，查看 & 对比 2025/2026 年招生计划</p>
+</div>
+
+<!-- 筛选栏 -->
+<div class="filter-bar card">
+    <form method="GET" action="/" class="filter-form" id="filterForm">
+        <div class="form-row">
+            <div class="form-group">
+                <label>选择地区</label>
+                <select name="province_id" id="provinceSelect" onchange="saveAndSubmit()">
+                    <option value="">-- 请选择省份 --</option>
+                    {% for p in provinces %}
+                    <option value="{{ p.id }}" {% if selected_province == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>院校类型</label>
+                <select name="type" id="typeSelect" onchange="saveAndSubmit()">
+                    <option value="">全部</option>
+                    <option value="本科" {% if selected_type == '本科' %}selected{% endif %}>本科</option>
+                    <option value="专科" {% if selected_type == '专科' %}selected{% endif %}>专科</option>
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 添加院校 -->
+{% if is_editable %}
+<div class="add-school card">
+    <h3>➕ 添加院校</h3>
+    <form id="addSchoolForm" class="form-inline">
+        <input type="text" id="schoolName" placeholder="院校名称（如：河北农业大学）" required>
+        <select id="schoolProvince" required>
+            <option value="">所属地区</option>
+            {% for p in provinces %}
+            <option value="{{ p.id }}" {% if selected_province == p.id %}selected{% endif %}>{{ p.name }}</option>
+            {% endfor %}
+        </select>
+        <select id="schoolType" required>
+            <option value="本科">本科</option>
+            <option value="专科">专科</option>
+        </select>
+        <button type="submit" class="btn btn-primary">添加</button>
+    </form>
+    <div id="addMsg" class="msg"></div>
+</div>
+{% endif %}
+
+<!-- 院校列表 -->
+{% if selected_province %}
+<div class="school-list">
+    <h2>
+        {{ schools|length if schools else 0 }} 所院校
+        {% if selected_type %}({{ selected_type }}){% endif %}
+    </h2>
+
+    {% if schools %}
+    <div class="school-grid">
+        {% for s in schools|sort(attribute='plan_count', reverse=true) %}
+        <div class="school-card {% if s.plan_count > 0 %}has-data{% endif %}" onclick="location.href='/school/{{ s.id }}'" style="cursor:pointer">
+            {% if is_editable %}<button class="btn-delete-school" onclick="event.stopPropagation(); deleteSchool({{ s.id }}, '{{ s.name }}')" title="删除">✕</button>{% endif %}
+            <div class="school-card-header">
+                <span class="school-type badge {% if s.type == '本科' %}badge-benke{% else %}badge-zhuanke{% endif %}">{{ s.type }}</span>
+                {% if s.plan_count > 0 %}
+                <span class="badge badge-new">📋 {{ s.plan_count }}条数据</span>
+                {% endif %}
+            </div>
+            <h3>{{ s.name }}</h3>
+            <p class="school-province">📍 {{ s.province_name }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>📭 该地区暂无收录的院校，请先添加</p>
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>👆 请先选择一个省份查看院校</p>
+</div>
+{% endif %}
+{% endblock %}

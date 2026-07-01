@@ -1,0 +1,25 @@
+# 数据库文件（含敏感数据，不提交）
+data/
+*.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 临时文件
+*.tar.gz
+*.zip
+deploy_ssh.py
+
+# 系统文件
+Thumbs.db
+.DS_Store

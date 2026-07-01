@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}大学招生信息系统{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">🎓 大学招生信息系统</a>
+            <div class="nav-links">
+                <a href="/">首页</a>
+                {% if school %}
+                <a href="/school/{{ school.id }}">{{ school.name }}</a>
+                {% if is_editable %}
+                <a href="/school/{{ school.id }}/input">录入数据</a>
+                {% endif %}
+                <a href="/school/{{ school.id }}/compare">对比分析</a>
+                {% endif %}
+                {% if is_editable %}
+                <span style="color:#059669;font-size:0.8rem;" title="已登录管理模式">🔓</span>
+                {% else %}
+                <a href="/login">🔐 管理</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>大学招生信息系统 — 收录 & 对比 2025/2026 招生计划</p>
+        </div>
+    </footer>
+
+    <script src="/static/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

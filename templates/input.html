@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}录入招生计划 - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="/school/{{ school.id }}" class="back-link">← 返回院校详情</a>
+    <h1>📝 录入招生计划</h1>
+    <p>{{ school.name }} | {{ school.province_name }} | {{ school.type }}</p>
+</div>
+
+<!-- 录入表单 -->
+<div class="card input-form-card">
+    <h3>第一步：选择年份和生源省份</h3>
+    <form method="POST" id="inputForm">
+        <div class="form-row">
+            <div class="form-group">
+                <label>招生年份</label>
+                <select name="year" required>
+                    <option value="">-- 选择年份 --</option>
+                    <option value="2025" {% if year == 2025 %}selected{% endif %}>2025 年</option>
+                    <option value="2026" {% if year == 2026 %}selected{% endif %}>2026 年</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>生源省份（招收哪个省的学生）</label>
+                <select name="target_province_id" required>
+                    <option value="">-- 选择省份 --</option>
+                    {% for p in provinces %}
+                    <option value="{{ p.id }}" {% if target_province_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>默认科类（可在文本中覆盖）</label>
+                <select name="category">
+                    <option value="">-- 可选 --</option>
+                    <option value="物理类" {% if category == '物理类' %}selected{% endif %}>物理类</option>
+                    <option value="历史类" {% if category == '历史类' %}selected{% endif %}>历史类</option>
+                    <option value="综合" {% if category == '综合' %}selected{% endif %}>综合</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>默认批次</label>
+                <select name="batch">
+                    <option value="">-- 可选 --</option>
+                    <option value="本科批" {% if batch == '本科批' %}selected{% endif %}>本科批</option>
+                    <option value="本科提前批" {% if batch == '本科提前批' %}selected{% endif %}>本科提前批</option>
+                    <option value="专科批" {% if batch == '专科批' %}selected{% endif %}>专科批</option>
+                    <option value="国家专项" {% if batch == '国家专项' %}selected{% endif %}>国家专项</option>
+                    <option value="地方专项" {% if batch == '地方专项' %}selected{% endif %}>地方专项</option>
+                </select>
+            </div>
+        </div>
+
+        <h3>第二步：粘贴招生计划文本</h3>
+        <div class="form-group">
+            <label>从网页复制招生计划表格，粘贴到下方文本框中</label>
+            <textarea name="raw_text" rows="15" placeholder="支持格式：&#10;1. 专业名 + 空格 + 人数&#10;   计算机科学与技术  139&#10;   土木工程  165&#10;&#10;2. 专业名 | 科类 | 人数 | 备注&#10;   计算机科学与技术|物理类|139|5390/年&#10;&#10;3. 带序号&#10;   1. 计算机科学与技术  139&#10;   2. 土木工程  165">{{ raw_text if raw_text else '' }}</textarea>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <!-- 预览模式 -->
+        {% if preview_majors %}
+        <div class="preview-section">
+            <h3>📋 解析结果预览（共 {{ preview_majors|length }} 个专业，总计 {{ total_count }} 人）</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>#</th><th>专业名称</th><th>科类</th><th>批次</th><th>招生人数</th><th>备注</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in preview_majors %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ m[0] }}</td>
+                        <td>{{ m[1] or '-' }}</td>
+                        <td>{{ m[2] or '-' }}</td>
+                        <td>{{ m[3] }}</td>
+                        <td>{{ m[4] or '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="form-actions">
+                <button type="submit" name="confirm" class="btn btn-primary">✅ 确认保存</button>
+                <button type="submit" name="preview" class="btn btn-outline">🔄 重新解析</button>
+            </div>
+        </div>
+        {% else %}
+        <div class="form-actions">
+            <button type="submit" name="preview" class="btn btn-primary">🔍 解析预览</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- 格式说明 -->
+<div class="card help-card">
+    <h3>💡 文本格式说明</h3>
+    <p>从网页复制招生计划表格后，直接粘贴即可。支持的格式：</p>
+    <div class="help-examples">
+        <div class="help-example">
+            <h4>格式 1：空格分隔</h4>
+            <pre>计算机科学与技术  139
+土木工程  165
+电气工程及其自动化  94</pre>
+        </div>
+        <div class="help-example">
+            <h4>格式 2：竖线分隔</h4>
+            <pre>计算机科学与技术 | 物理类 | 139 | 5390/年
+土木工程 | 物理类 | 165 | 5390/年</pre>
+        </div>
+        <div class="help-example">
+            <h4>格式 3：带序号</h4>
+            <pre>1. 计算机科学与技术  139
+2. 土木工程  165
+3. 动物医学  168  5年</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

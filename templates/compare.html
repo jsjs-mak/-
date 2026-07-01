@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}对比分析 - {{ school.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="/school/{{ school.id }}" class="back-link">← 返回院校详情</a>
+    <h1>📊 2025 vs 2026 招生计划对比</h1>
+    <p>{{ school.name }} | {{ school.province_name }} | {{ school.type }}</p>
+</div>
+
+<!-- 省份选择 -->
+<div class="card">
+    <form method="GET" action="/school/{{ school.id }}/compare" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>选择生源省份</label>
+                <select name="target_province_id" onchange="this.form.submit()">
+                    <option value="">-- 选择省份 --</option>
+                    {% for p in provinces %}
+                    <option value="{{ p.id }}" {% if target_province_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if result %}
+<!-- 摘要统计 -->
+<div class="summary-cards">
+    <div class="summary-card total">
+        <div class="num">{{ result.plan_2025.major_count if result.plan_2025 else 0 }}</div>
+        <div class="label">2025 专业数</div>
+    </div>
+    <div class="summary-card total">
+        <div class="num">{{ result.plan_2026.major_count if result.plan_2026 else 0 }}</div>
+        <div class="label">2026 专业数</div>
+    </div>
+    <div class="summary-card new">
+        <div class="num">+{{ result.summary.new }}</div>
+        <div class="label">新增专业</div>
+    </div>
+    <div class="summary-card removed">
+        <div class="num">-{{ result.summary.removed }}</div>
+        <div class="label">取消专业</div>
+    </div>
+    <div class="summary-card changed">
+        <div class="num">{{ result.summary.increased + result.summary.decreased }}</div>
+        <div class="label">人数变动</div>
+    </div>
+    <div class="summary-card unchanged">
+        <div class="num">{{ result.summary.unchanged }}</div>
+        <div class="label">无变化</div>
+    </div>
+</div>
+
+<!-- 新增专业 -->
+{% if result.new_majors %}
+<div class="card diff-section">
+    <h3>🆕 新增专业（2026 年新增，2025 年没有）<span class="badge badge-new">{{ result.new_majors|length }}</span></h3>
+    <table class="table diff-table">
+        <thead><tr><th>专业名称</th><th>科类</th><th>批次</th><th>2026 招生人数</th></tr></thead>
+        <tbody>
+            {% for m in result.new_majors %}
+            <tr class="row-new">
+                <td><strong>{{ m.major_name }}</strong></td>
+                <td>{{ m.category or '-' }}</td>
+                <td>{{ m.batch or '-' }}</td>
+                <td>{{ m.count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<!-- 取消专业 -->
+{% if result.removed_majors %}
+<div class="card diff-section">
+    <h3>🚫 取消专业（2025 年有，2026 年取消）<span class="badge badge-removed">{{ result.removed_majors|length }}</span></h3>
+    <table class="table diff-table">
+        <thead><tr><th>专业名称</th><th>科类</th><th>批次</th><th>2025 招生人数</th></tr></thead>
+        <tbody>
+            {% for m in result.removed_majors %}
+            <tr class="row-removed">
+                <td><strong>{{ m.major_name }}</strong></td>
+                <td>{{ m.category or '-' }}</td>
+                <td>{{ m.batch or '-' }}</td>
+                <td>{{ m.count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<!-- 共同专业（人数变化） -->
+{% if result.common_majors %}
+<div class="card diff-section">
+    <h3>📋 持续招生专业（含人数变化）<span class="badge badge-info">{{ result.common_majors|length }}</span></h3>
+    <table class="table diff-table">
+        <thead>
+            <tr><th>专业名称</th><th>科类</th><th>2025 人数</th><th>2026 人数</th><th>变化</th><th>趋势</th></tr>
+        </thead>
+        <tbody>
+            {% for m in result.common_majors %}
+            <tr class="{% if m.status == 'increased' %}row-increased{% elif m.status == 'decreased' %}row-decreased{% else %}row-unchanged{% endif %}">
+                <td><strong>{{ m.major_name }}</strong></td>
+                <td>{{ m.category or '-' }}</td>
+                <td>{{ m.count_2025 }}</td>
+                <td>{{ m.count_2026 }}</td>
+                <td>
+                    {% if m.diff > 0 %}+{{ m.diff }}{% elif m.diff < 0 %}{{ m.diff }}{% else %}0{% endif %}
+                </td>
+                <td>
+                    {% if m.status == 'increased' %}<span class="tag tag-up">📈 扩招</span>
+                    {% elif m.status == 'decreased' %}<span class="tag tag-down">📉 缩招</span>
+                    {% else %}<span class="tag tag-same">➡️ 持平</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% elif target_province_id %}
+<div class="empty-state">
+    <p>📭 该省份还没有完整的 2025/2026 数据，请先录入</p>
+    <a href="/school/{{ school.id }}/input" class="btn btn-primary">去录入数据</a>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>👆 请先选择一个生源省份进行对比</p>
+</div>
+{% endif %}
+{% endblock %}

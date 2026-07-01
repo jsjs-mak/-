@@ -1,0 +1,47 @@
+# Systemd 服务 — 大学招生信息系统
+# 安装到: /etc/systemd/system/admissions.service
+# 启动:   systemctl start admissions
+# 开机自启: systemctl enable admissions
+
+[Unit]
+Description=大学招生信息系统 (Gunicorn)
+After=network.target
+
+[Service]
+Type=notify
+User=www-data
+Group=www-data
+
+# 工作目录
+WorkingDirectory=/opt/admissions
+
+# 环境变量
+Environment="ADMISSIONS_DATA_DIR=/var/lib/admissions"
+Environment="ADMISSIONS_SOCKET=/run/admissions.sock"
+Environment="ADMISSIONS_ACCESS_LOG=/var/log/admissions/access.log"
+Environment="ADMISSIONS_ERROR_LOG=/var/log/admissions/error.log"
+Environment="ADMIN_PASSWORD=change-me-to-a-strong-password"
+
+# 启动命令
+ExecStart=/usr/bin/gunicorn -c gunicorn_config.py wsgi:app
+ExecReload=/bin/kill -s HUP $MAINPID
+
+# 自动重启
+Restart=always
+RestartSec=5
+
+# 安全加固
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/admissions /run /var/log/admissions
+ReadOnlyPaths=/opt/admissions
+
+# 日志
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=admissions
+
+[Install]
+WantedBy=multi-user.target
